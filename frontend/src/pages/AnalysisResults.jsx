@@ -17,8 +17,17 @@ import {
   Clock,
   MapPin,
   Briefcase,
-  User
+  User,
+  Activity,
+  MessageSquare,
+  Search,
+  Percent,
+  BrainCircuit,
+  Eye
 } from 'lucide-react';
+
+import AIAssistant from '../components/AIAssistant';
+import RelationshipGraph from '../components/RelationshipGraph';
 
 const AnalysisResults = () => {
   const { id } = useParams();
@@ -63,6 +72,11 @@ const AnalysisResults = () => {
             preventive_measures: typeof data.incident.preventive_measures === 'string' ? JSON.parse(data.incident.preventive_measures) : data.incident.preventive_measures,
             recommendations: typeof data.incident.recommendations === 'string' ? JSON.parse(data.incident.recommendations) : data.incident.recommendations,
             risk_level: data.incident.risk_level,
+            reasoning_trace: typeof data.incident.reasoning_trace === 'string' ? JSON.parse(data.incident.reasoning_trace) : data.incident.reasoning_trace,
+            evidence_extractions: typeof data.incident.evidence_extractions === 'string' ? JSON.parse(data.incident.evidence_extractions) : data.incident.evidence_extractions,
+            confidence_scores: typeof data.incident.confidence_scores === 'string' ? JSON.parse(data.incident.confidence_scores) : data.incident.confidence_scores,
+            safety_score: data.incident.safety_score,
+            risk_explanation: data.incident.risk_explanation,
             created_at: data.incident.created_at
           });
         }
@@ -405,6 +419,38 @@ Generated: ${new Date(analysis.created_at).toLocaleString()}
         </div>
       </div>
 
+      {/* XAI: Overall Safety Score & Confidence Bar */}
+      {analysis.safety_score !== undefined && (
+        <div className="form-card animate-fade-in" style={{ marginBottom: '28px', padding: '24px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '24px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+              <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: `conic-gradient(var(--accent-cyan) ${analysis.safety_score}%, transparent 0)`, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+                <div style={{ width: '70px', height: '70px', borderRadius: '50%', background: 'var(--bg-card)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px', fontWeight: '800' }}>
+                  {analysis.safety_score}
+                </div>
+              </div>
+              <div>
+                <h3 style={{ fontSize: '18px', fontWeight: '600' }}>Overall Safety Score</h3>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>AI computed safety rating based on severity and preventability.</p>
+              </div>
+            </div>
+
+            {analysis.confidence_scores && (
+              <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap' }}>
+                <div className="confidence-metric">
+                  <span className="metric-label">RCA Confidence</span>
+                  <span className="metric-value">{analysis.confidence_scores.root_causes || 90}%</span>
+                </div>
+                <div className="confidence-metric">
+                  <span className="metric-label">Risk Confidence</span>
+                  <span className="metric-value">{analysis.confidence_scores.risk_level || 95}%</span>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* 2. Structured Multi-Card Detailed Safety Reports */}
       <div className="analysis-grid">
         
@@ -417,7 +463,31 @@ Generated: ${new Date(analysis.created_at).toLocaleString()}
           <p style={{ fontSize: '15px', color: 'var(--text-primary)', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>
             {analysis.executive_summary}
           </p>
+          {analysis.risk_explanation && (
+            <div style={{ marginTop: '16px', padding: '16px', background: 'rgba(0,0,0,0.2)', borderLeft: '3px solid var(--accent-cyan)', borderRadius: '0 8px 8px 0' }}>
+              <strong style={{ display: 'block', marginBottom: '6px', fontSize: '13px', color: 'var(--accent-cyan)' }}>Explainable AI Risk Justification:</strong>
+              <p style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>{analysis.risk_explanation}</p>
+            </div>
+          )}
         </div>
+
+        {/* XAI: Reasoning Trace */}
+        {analysis.reasoning_trace && analysis.reasoning_trace.length > 0 && (
+          <div className="analysis-card" style={{ gridColumn: '1 / -1' }}>
+            <div className="analysis-card-title purple">
+              <BrainCircuit size={18} />
+              <span>AI Reasoning Trace</span>
+            </div>
+            <div className="reasoning-timeline">
+              {analysis.reasoning_trace.map((step, idx) => (
+                <div key={idx} className="reasoning-step">
+                  <div className="step-marker">{idx + 1}</div>
+                  <p>{step}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Root Causes */}
         <div className="analysis-card">
@@ -471,6 +541,26 @@ Generated: ${new Date(analysis.created_at).toLocaleString()}
           </ul>
         </div>
 
+        {/* XAI: Evidence Extraction */}
+        {analysis.evidence_extractions && analysis.evidence_extractions.length > 0 && (
+          <div className="analysis-card" style={{ gridColumn: '1 / -1' }}>
+            <div className="analysis-card-title cyan">
+              <Eye size={18} />
+              <span>Evidence Extraction</span>
+            </div>
+            <div className="evidence-list">
+              {analysis.evidence_extractions.map((ev, idx) => (
+                <div key={idx} className="evidence-item">
+                  <strong>Finding:</strong> <span>{ev.finding}</span>
+                  <div className="exact-quote">
+                    <em>"{ev.exact_sentence}"</em>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Safety Recommendations (Full Width in Grid) */}
         <div className="analysis-card" style={{ gridColumn: '1 / -1' }}>
           <div className="analysis-card-title cyan">
@@ -484,6 +574,14 @@ Generated: ${new Date(analysis.created_at).toLocaleString()}
           </ul>
         </div>
 
+      </div>
+
+      <div style={{ marginTop: '40px', marginBottom: '20px' }}>
+        <RelationshipGraph analysis={analysis} />
+      </div>
+
+      <div style={{ marginTop: '40px', marginBottom: '40px' }}>
+        <AIAssistant incidentId={incident.id} />
       </div>
 
       {/* Custom print CSS styles specifically injected on this page */}

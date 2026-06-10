@@ -42,6 +42,11 @@ CREATE TABLE IF NOT EXISTS `analyses` (
   `preventive_measures` JSON NOT NULL,
   `recommendations` JSON NOT NULL,
   `risk_level` ENUM('Low', 'Medium', 'High', 'Critical') NOT NULL DEFAULT 'Low',
+  `reasoning_trace` JSON,
+  `evidence_extractions` JSON,
+  `confidence_scores` JSON,
+  `safety_score` INT,
+  `risk_explanation` TEXT,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (`incident_id`) REFERENCES `incidents`(`id`) ON DELETE CASCADE,
   INDEX `idx_risk_level` (`risk_level`)

@@ -28,7 +28,7 @@ const Register = () => {
     setSubmitting(true);
     try {
       await register(name, email, password, role);
-      navigate('/');
+      navigate('/dashboard');
     } catch (err) {
       setError(err.message || 'Registration failed. Email might already exist.');
     } finally {

@@ -27,7 +27,7 @@ const Sidebar = () => {
 
       <nav className="sidebar-nav">
         <NavLink 
-          to="/" 
+          to="/dashboard" 
           className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
         >
           <LayoutDashboard size={18} />

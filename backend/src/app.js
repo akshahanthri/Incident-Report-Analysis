@@ -11,6 +11,8 @@ const analysisRoutes = require('./routes/analysisRoutes');
 const reportRoutes = require('./routes/reportRoutes');
 const auditRoutes = require('./routes/auditRoutes');
 const settingsRoutes = require('./routes/settingsRoutes');
+const chatRoutes = require('./routes/chatRoutes');
+const trendsRoutes = require('./routes/trendsRoutes');
 
 const app = express();
 
@@ -65,6 +67,8 @@ app.use('/api', analysisRoutes); // Matches POST /api/analyze and GET /api/analy
 app.use('/api/reports', reportRoutes);
 app.use('/api/audit-logs', auditRoutes);
 app.use('/api/settings', settingsRoutes);
+app.use('/api/chat', chatRoutes);
+app.use('/api/trends', trendsRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {

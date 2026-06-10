@@ -72,11 +72,16 @@ exports.analyzeIncident = async (req, res, next) => {
     const correctiveActions = JSON.stringify(analysisResult.corrective_actions || []);
     const preventiveMeasures = JSON.stringify(analysisResult.preventive_measures || []);
     const recommendations = JSON.stringify(analysisResult.recommendations || []);
+    const reasoningTrace = JSON.stringify(analysisResult.reasoning_trace || []);
+    const evidenceExtractions = JSON.stringify(analysisResult.evidence_extractions || []);
+    const confidenceScores = JSON.stringify(analysisResult.confidence_scores || {});
+    const safetyScore = analysisResult.safety_score || 0;
+    const riskExplanation = analysisResult.risk_explanation || '';
 
     await pool.query(
       `INSERT INTO analyses 
-        (incident_id, model_used, executive_summary, root_causes, contributing_factors, corrective_actions, preventive_measures, recommendations, risk_level)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (incident_id, model_used, executive_summary, root_causes, contributing_factors, corrective_actions, preventive_measures, recommendations, risk_level, reasoning_trace, evidence_extractions, confidence_scores, safety_score, risk_explanation)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE
         model_used = VALUES(model_used),
         executive_summary = VALUES(executive_summary),
@@ -85,7 +90,12 @@ exports.analyzeIncident = async (req, res, next) => {
         corrective_actions = VALUES(corrective_actions),
         preventive_measures = VALUES(preventive_measures),
         recommendations = VALUES(recommendations),
-        risk_level = VALUES(risk_level)`,
+        risk_level = VALUES(risk_level),
+        reasoning_trace = VALUES(reasoning_trace),
+        evidence_extractions = VALUES(evidence_extractions),
+        confidence_scores = VALUES(confidence_scores),
+        safety_score = VALUES(safety_score),
+        risk_explanation = VALUES(risk_explanation)`,
       [
         incident_id,
         activeModel,
@@ -95,7 +105,12 @@ exports.analyzeIncident = async (req, res, next) => {
         correctiveActions,
         preventiveMeasures,
         recommendations,
-        riskLevel
+        riskLevel,
+        reasoningTrace,
+        evidenceExtractions,
+        confidenceScores,
+        safetyScore,
+        riskExplanation
       ]
     );
 
@@ -117,6 +132,11 @@ exports.analyzeIncident = async (req, res, next) => {
         preventive_measures: analysisResult.preventive_measures || [],
         recommendations: analysisResult.recommendations || [],
         risk_level: riskLevel,
+        reasoning_trace: analysisResult.reasoning_trace || [],
+        evidence_extractions: analysisResult.evidence_extractions || [],
+        confidence_scores: analysisResult.confidence_scores || {},
+        safety_score: safetyScore,
+        risk_explanation: riskExplanation,
         created_at: new Date()
       }
     });
@@ -151,6 +171,11 @@ exports.getAnalysisByIncidentId = async (req, res, next) => {
         preventive_measures: typeof analysis.preventive_measures === 'string' ? JSON.parse(analysis.preventive_measures) : analysis.preventive_measures,
         recommendations: typeof analysis.recommendations === 'string' ? JSON.parse(analysis.recommendations) : analysis.recommendations,
         risk_level: analysis.risk_level,
+        reasoning_trace: typeof analysis.reasoning_trace === 'string' ? JSON.parse(analysis.reasoning_trace) : analysis.reasoning_trace || [],
+        evidence_extractions: typeof analysis.evidence_extractions === 'string' ? JSON.parse(analysis.evidence_extractions) : analysis.evidence_extractions || [],
+        confidence_scores: typeof analysis.confidence_scores === 'string' ? JSON.parse(analysis.confidence_scores) : analysis.confidence_scores || {},
+        safety_score: analysis.safety_score || 0,
+        risk_explanation: analysis.risk_explanation || '',
         created_at: analysis.created_at
       }
     });

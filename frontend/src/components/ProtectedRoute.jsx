@@ -23,7 +23,7 @@ const ProtectedRoute = ({ allowedRoles, children }) => {
       <div className="unauthorized-container">
         <h2>Access Denied</h2>
         <p>Your current role ({user.role}) is not authorized to view this page.</p>
-        <button onClick={() => window.location.href = '/'}>Return to Dashboard</button>
+        <button onClick={() => window.location.href = '/dashboard'}>Return to Dashboard</button>
       </div>
     );
   }

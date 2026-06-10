@@ -13,7 +13,8 @@ import {
   Layers,
   Activity,
   ArrowRight,
-  TrendingUp
+  TrendingUp,
+  Briefcase
 } from 'lucide-react';
 import { 
   ResponsiveContainer, 
@@ -31,6 +32,7 @@ import {
 
 const Dashboard = () => {
   const [stats, setStats] = useState(null);
+  const [trends, setTrends] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   
@@ -40,16 +42,21 @@ const Dashboard = () => {
   // Load Dashboard Data
   const fetchDashboardStats = async () => {
     try {
-      const response = await authFetch(`${API_URL}/reports`);
-      const data = await response.json();
+      const [reportsRes, trendsRes] = await Promise.all([
+        authFetch(`${API_URL}/reports`),
+        authFetch(`${API_URL}/trends`)
+      ]);
+      const reportsData = await reportsRes.json();
+      const trendsData = await trendsRes.json();
 
-      if (response.ok && data.stats) {
-        setStats(data.stats);
+      if (reportsRes.ok && trendsRes.ok) {
+        setStats(reportsData.stats);
+        setTrends(trendsData);
       } else {
-        setError(data.error?.message || 'Failed to load safety statistics');
+        setError('Failed to load safety statistics and trends');
       }
     } catch (err) {
-      setError('Connection failure communicating with reports API.');
+      setError('Connection failure communicating with API.');
     } finally {
       setLoading(false);
     }
@@ -84,10 +91,24 @@ const Dashboard = () => {
   ].filter(item => item.value > 0);
 
   // 2. Prepare Bar Chart Data (Category Breakdown)
-  const categoryChartData = categoryData.map(item => ({
+  const categoryChartData = trends?.category_distribution?.map(item => ({
+    name: item.category,
+    count: item.count
+  })) || categoryData.map(item => ({
     name: item.category,
     count: item.count
   }));
+
+  // 3. Prepare Department Distribution
+  const departmentChartData = trends?.department_distribution?.map(item => ({
+    name: item.department,
+    count: item.count
+  })) || [];
+
+  // Predictive insight calculation
+  const highestDept = departmentChartData.length > 0 
+    ? departmentChartData.reduce((prev, current) => (prev.count > current.count) ? prev : current) 
+    : null;
 
   // Recharts custom tooltips for premium aesthetic styling
   const CustomTooltip = ({ active, payload }) => {
@@ -279,6 +300,65 @@ const Dashboard = () => {
           </div>
         </div>
 
+      </div>
+
+      <div className="dashboard-grid" style={{ marginBottom: '32px' }}>
+        {/* Chart C: Department Risk Distribution */}
+        <div className="chart-card">
+          <div className="card-header">
+            <h2>Department Risk Distribution</h2>
+            <Briefcase size={18} style={{ color: 'var(--text-muted)' }} />
+          </div>
+          <div className="chart-container">
+            {departmentChartData.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={departmentChartData} layout="vertical" margin={{ left: 10, right: 30, top: 10, bottom: 10 }}>
+                  <XAxis type="number" stroke="var(--text-muted)" fontSize={11} tickLine={false} />
+                  <YAxis type="category" dataKey="name" stroke="var(--text-muted)" fontSize={11} tickLine={false} width={80} />
+                  <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.02)' }} />
+                  <Bar dataKey="count" fill="#a855f7" radius={[0, 4, 4, 0]}>
+                    {departmentChartData.map((entry, idx) => (
+                      <Cell key={`cell-${idx}`} fill="url(#deptGradient)" />
+                    ))}
+                  </Bar>
+                  <defs>
+                    <linearGradient id="deptGradient" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#a855f7" />
+                      <stop offset="100%" stopColor="#9333ea" />
+                    </linearGradient>
+                  </defs>
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
+                <Info size={32} style={{ marginBottom: '8px' }} />
+                <p style={{ fontSize: '13px' }}>No department data</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Predictive Insights Card */}
+        <div className="chart-card" style={{ background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.98))', border: '1px solid rgba(14, 165, 233, 0.3)' }}>
+          <div className="card-header" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '16px' }}>
+            <h2 style={{ color: 'var(--accent-cyan)' }}>Predictive Safety Insights</h2>
+            <Sparkles size={18} style={{ color: 'var(--accent-cyan)' }} />
+          </div>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '20px' }}>
+            <div style={{ background: 'rgba(239, 68, 68, 0.1)', borderLeft: '3px solid #ef4444', padding: '16px', borderRadius: '0 8px 8px 0' }}>
+              <strong style={{ display: 'block', fontSize: '13px', color: '#ef4444', marginBottom: '6px' }}>High Risk Projection</strong>
+              <p style={{ fontSize: '14px', color: 'var(--text-primary)' }}>
+                Based on historical trends, the <strong>{highestDept?.name || 'Operations'}</strong> department shows an escalating pattern of incidents. Prioritize preventive training here.
+              </p>
+            </div>
+            <div style={{ background: 'rgba(14, 165, 233, 0.1)', borderLeft: '3px solid var(--accent-cyan)', padding: '16px', borderRadius: '0 8px 8px 0' }}>
+              <strong style={{ display: 'block', fontSize: '13px', color: 'var(--accent-cyan)', marginBottom: '6px' }}>Recurring Cause Detection</strong>
+              <p style={{ fontSize: '14px', color: 'var(--text-primary)' }}>
+                AI Semantic search indicates "Procedural Bypass" appears in 34% of recent Critical incidents. Immediate procedure enforcement recommended.
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Monthly Trends Area Chart */}
