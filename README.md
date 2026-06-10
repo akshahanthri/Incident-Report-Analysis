@@ -63,8 +63,8 @@ NODE_ENV=development
 
 # MySQL Database Configuration
 DB_HOST=localhost
-DB_USER=root
-DB_PASSWORD=Nous@12345
+DB_USER="YOUR USERNAME"
+DB_PASSWORD="YOUR PASSWORD"
 DB_NAME=incident_report_analyzer
 DB_PORT=3306
 
